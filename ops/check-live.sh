@@ -27,7 +27,15 @@ pass() { printf 'PASS  %s\n' "$1"; }
 fail() { printf 'FAIL  %s\n' "$1"; FAILS=$((FAILS+1)); }
 sha()  { shasum -a 256 "$1" | cut -d' ' -f1; }
 # fetch URL → body in $TMP/body, headers in $TMP/head; prints the status code
-fetch() { curl -sS -m 30 -A "$UA" --compressed -D "$TMP/head" -o "$TMP/body" -w '%{http_code}' "$1" 2>"$TMP/err" || echo "000"; }
+# A brand-new deploy can answer 5xx for a few seconds while Cloudflare spreads it: retry those, up to 4 tries.
+fetch() {
+  local code try
+  for try in 1 2 3 4; do
+    code="$(curl -sS -m 30 -A "$UA" --compressed -D "$TMP/head" -o "$TMP/body" -w '%{http_code}' "$1" 2>"$TMP/err")" || code="000"
+    case "$code" in 000|5??) [ "$try" -lt 4 ] && sleep 6 ;; *) break ;; esac
+  done
+  printf '%s' "$code"
+}
 header() { grep -i "^$1:" "$TMP/head" | tail -1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//'; }
 
 bash ops/deploy.sh --build-only >/dev/null || { echo "Could not build dist/"; exit 1; }
