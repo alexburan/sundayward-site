@@ -3,7 +3,10 @@
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 
+# "no-transform" tells Cloudflare to deliver the pages exactly as written. Without it Cloudflare's Email Address
+# Obfuscation rewrites support@sundayward.com and adds a script, which the privacy policy says the site does not have.
 /*
+  Cache-Control: no-transform
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
